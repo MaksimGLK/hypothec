@@ -2,8 +2,10 @@
 # Порты слушают только 127.0.0.1 — с другой машины открывайте через SSH-туннель: ssh -L 8080:localhost:8080 сервер
 # Для разработки достаточно postgres и mailpit (api и web запускаются через pnpm dev);
 # профиль "app" поднимает весь сервис (веб — http://localhost:8080): docker compose --profile app up -d --build
+# restart: unless-stopped — после перезагрузки сервера сайт поднимается сам (кроме остановленного вручную)
 services:
   postgres:
+    restart: unless-stopped
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: hypothec
@@ -20,12 +22,14 @@ services:
 
   # Почта для разработки: письма с кодами и напоминаниями видны на http://localhost:8025
   mailpit:
+    restart: unless-stopped
     image: axllent/mailpit:v1.27
     ports:
       - "127.0.0.1:8025:8025"
       - "127.0.0.1:1025:1025"
 
   api:
+    restart: unless-stopped
     profiles: ["app"]
     build: { context: ., dockerfile: apps/api/Dockerfile }
     env_file: .env
@@ -38,6 +42,7 @@ services:
       postgres: { condition: service_healthy }
 
   worker:
+    restart: unless-stopped
     profiles: ["app"]
     build: { context: ., dockerfile: apps/api/Dockerfile }
     command: ["node", "dist/worker.js"]
@@ -50,6 +55,7 @@ services:
       postgres: { condition: service_healthy }
 
   web:
+    restart: unless-stopped
     profiles: ["app"]
     build: { context: ., dockerfile: apps/web/Dockerfile }
     ports:
